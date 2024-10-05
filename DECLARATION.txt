@@ -8,8 +8,8 @@ policies in effect for this course:
 https://sites.google.com/eng.ucsd.edu/cse260fall2022/academic-integrity
 
 Signed,
-        Jane Doe (janedoe@ucsd.edu) [MM/DD/YY]
-        John Doe (janedoe@ucsd.edu) [MM/DD/YY]
+        Zenan Li (zel046@ucsd.edu) [10/04/2024]
+        Tianhao Liu (til084@ucsd.edu) [10/04/2024]
 ------------------------------------------------
 Instructions:
 Insert your name(s), email address(s), and date signed.
