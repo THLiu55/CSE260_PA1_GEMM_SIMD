@@ -11,8 +11,3 @@ Signed,
         Zenan Li (zel046@ucsd.edu) [10/04/2024]
         Tianhao Liu (til084@ucsd.edu) [10/04/2024]
 ------------------------------------------------
-Instructions:
-Insert your name(s), email address(s), and date signed.
-Cut everything below the dotted line
-If you do not include this in your assignment turn in, the assignment will
-not be graded, and will be treated as a late assignment
