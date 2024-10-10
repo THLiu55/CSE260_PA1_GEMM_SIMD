@@ -42,3 +42,23 @@ void bl_dgemm_ukr( int    k,
 // - put the function prototypes in bl_dgemm_kernel.h
 // - define BL_MICRO_KERNEL appropriately in bl_config.h
 //
+
+void my_dgemm_ukr( int    k,
+                   int    m,
+                   int    n,
+                   double *a,
+                   double *b,
+                   double *c,
+                   unsigned long long ldc, 
+                   aux_t* data ) 
+{
+    int l, j, i;
+
+    for (i = 0; i < m; i++) {
+        for (j = 0; j < n; j++) {
+            for (l = 0; l < k; l++) {
+                c[i * ldc + j] += a[l * m + i] * b[l * n + j];
+            }
+        }
+    }
+}
