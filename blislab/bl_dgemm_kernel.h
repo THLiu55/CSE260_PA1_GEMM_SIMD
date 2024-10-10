@@ -81,6 +81,15 @@ void bl_dgemm_ukr( int k,
         unsigned long long ldc,
         aux_t* data );
 
+void my_dgemm_ukr( int k,
+		   int m,
+		   int n,
+        double *a,
+        double *b,
+        double *c,
+        unsigned long long ldc,
+        aux_t* data );
+
 static void (*bl_micro_kernel) (
         int    k,
 	int    m,
@@ -93,7 +102,6 @@ static void (*bl_micro_kernel) (
         ) = {
         BL_MICRO_KERNEL
 };
-
 
 
 // End extern "C" construct block.

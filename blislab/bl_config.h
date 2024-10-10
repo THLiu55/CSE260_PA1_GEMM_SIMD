@@ -64,7 +64,7 @@ extern "C" {
 #define DGEMM_NR 4
 #endif
 
-#define BL_MICRO_KERNEL bl_dgemm_ukr
+#define BL_MICRO_KERNEL my_dgemm_ukr
 
 
 // End extern "C" construct block.
