@@ -54,9 +54,9 @@ void my_dgemm_ukr( int    k,
 {
     int l, j, i;
 
-    for (i = 0; i < m; i++) {
-        for (j = 0; j < n; j++) {
-            for (l = 0; l < k; l++) {
+    for (l = 0; l < k; l++) {
+        for (i = 0; i < m; i++) {
+            for (j = 0; j < n; j++) {
                 c[i * ldc + j] += a[l * m + i] * b[l * n + j];
             }
         }
