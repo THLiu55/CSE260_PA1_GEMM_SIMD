@@ -78,8 +78,9 @@ void my_dgemm_ukr( int    K,
     // }
     for (int i = 0; i < M; i++) {
         for (int j = 0; j < N; j += min(svcnth(), N)) {
-            svfloat64_t acc = svdup_f64(C[i * ldc + j]);
             const svbool_t pg = svwhilelt_b64(j, N);
+            svfloat64_t acc = svld1(pg, &C[i * ldc + j]);
+
             for (int k = 0; k < K; k++) {
                 const svfloat64_t a = svdup_f64(A[k * M + i]);
                 const svfloat64_t b = svld1(pg, &B[k * N + j]);
