@@ -195,58 +195,91 @@ void my_dgemm_ukr_2reg_bf( int    K,
 
             for (int k = 0; k < K; k += svcntd()) {
                 const svfloat64_t a = svld1(predj, &A[k * M + j]); 
-
                 svfloat64_t b = svld1(predj, &B[k * N + j]); 
+
+                printf("original\n");
+                double *a_ptr = (double*)&a;
+                double *b_ptr = (double*)&b;
+                printf("a: %f %f %f %f\n", a_ptr[0], a_ptr[1], a_ptr[2], a_ptr[3]);
+                printf("b: %f %f %f %f\n", b_ptr[0], b_ptr[1], b_ptr[2], b_ptr[3]);
+
                 acc00_11_22_33 = svmla_f64_m(predj, acc00_11_22_33, a, b);
 
                 // b << 64 * 2, form {0 1 2 3} to {2 3 1 0}
                 b = svext(b, b, 2);  
+
+                printf("after reverse\n");
+                b_ptr = (double*)&b;
+                printf("b: %f %f %f %f\n", b_ptr[0], b_ptr[1], b_ptr[2], b_ptr[3]);
+
                 acc20_31_02_13 = svmla_f64_m(predj, acc20_31_02_13, a, b);
 
                 // shuffle b, form {2 3 1 0} to {3 2 1 0}
                 b = svtbl(b, shf_0x5);
+
+                printf("after shuffle\n");
+                b_ptr = (double*)&b;
+                printf("b: %f %f %f %f\n", b_ptr[0], b_ptr[1], b_ptr[2], b_ptr[3]);
+
                 acc30_21_12_03 = svmla_f64_m(predj, acc30_21_12_03, a, b);
 
                 // b << 64 * 2, from {3 2 1 0} to {2 1 4 3}
                 b = svext(b, b, 2);  
+
+                printf("after reverse\n");
+                b_ptr = (double*)&b;
+                printf("b: %f %f %f %f\n", b_ptr[0], b_ptr[1], b_ptr[2], b_ptr[3]);
+
+
                 acc10_01_32_23 = svmla_f64_m(predj, acc10_01_32_23, a, b);
 
-                // 0->0 1->2 2->3 3->1
-                svuint64_t c0 = svreinterpret_u64_f64(acc00_11_22_33);
-                svuint64_t c1 = svreinterpret_u64_f64(acc20_31_02_13);
-                svuint64_t c2 = svreinterpret_u64_f64(acc30_21_12_03);
-                svuint64_t c3 = svreinterpret_u64_f64(acc10_01_32_23);
+                // print out the value of acc00_11_22_33
+                double *acc00_11_22_33_ptr = (double*)&acc00_11_22_33;
+                double *acc10_01_32_23_ptr = (double*)&acc10_01_32_23;
+                double *acc20_31_02_13_ptr = (double*)&acc20_31_02_13;
+                double *acc30_21_12_03_ptr = (double*)&acc30_21_12_03;
 
-                // unshuffle swap1 
-                c0 = sveor_u64_m(usfh_12, c0, c3); // R1'
-                c3 = sveor_u64_m(usfh_12, c0, c3); // R0' = R1
-                c0 = sveor_u64_m(usfh_12, c0, c3); // R1''
+                printf("acc00_11_22_33: %f %f %f %f\n", acc00_11_22_33_ptr[0], acc00_11_22_33_ptr[1], acc00_11_22_33_ptr[2], acc00_11_22_33_ptr[3]);
+                printf("acc10_01_32_23: %f %f %f %f\n", acc10_01_32_23_ptr[0], acc10_01_32_23_ptr[1], acc10_01_32_23_ptr[2], acc10_01_32_23_ptr[3]);
+                printf("acc20_31_02_13: %f %f %f %f\n", acc20_31_02_13_ptr[0], acc20_31_02_13_ptr[1], acc20_31_02_13_ptr[2], acc20_31_02_13_ptr[3]);
+                printf("acc30_21_12_03: %f %f %f %f\n", acc30_21_12_03_ptr[0], acc30_21_12_03_ptr[1], acc30_21_12_03_ptr[2], acc30_21_12_03_ptr[3]);
 
-                // swap 2
-                c1 = sveor_u64_m(usfh_12, c1, c2); // R1'
-                c2 = sveor_u64_m(usfh_12, c1, c2); // R0' = R1
-                c1 = sveor_u64_m(usfh_12, c1, c2); // R1''
+                // // 0->0 1->2 2->3 3->1
+                // svuint64_t c0 = svreinterpret_u64_f64(acc00_11_22_33);
+                // svuint64_t c1 = svreinterpret_u64_f64(acc20_31_02_13);
+                // svuint64_t c2 = svreinterpret_u64_f64(acc30_21_12_03);
+                // svuint64_t c3 = svreinterpret_u64_f64(acc10_01_32_23);
 
-                // swap 3
-                c0 = sveor_u64_m(usfh_23, c0, c2); // R1'
-                c2 = sveor_u64_m(usfh_23, c0, c2); // R0' = R1
-                c0 = sveor_u64_m(usfh_23, c0, c2); // R1''
+                // // unshuffle swap1 
+                // c0 = sveor_u64_m(usfh_12, c0, c3); // R1'
+                // c3 = sveor_u64_m(usfh_12, c0, c3); // R0' = R1
+                // c0 = sveor_u64_m(usfh_12, c0, c3); // R1''
 
-                // swap 3
-                c1 = sveor_u64_m(usfh_23, c1, c3); // R1'
-                c3 = sveor_u64_m(usfh_23, c1, c3); // R0' = R1
-                c1 = sveor_u64_m(usfh_23, c1, c3); // R1''
+                // // swap 2
+                // c1 = sveor_u64_m(usfh_12, c1, c2); // R1'
+                // c2 = sveor_u64_m(usfh_12, c1, c2); // R0' = R1
+                // c1 = sveor_u64_m(usfh_12, c1, c2); // R1''
 
-                // reinterpret back
-                svfloat64_t c0_f = svreinterpret_f64_u64(c0);
-                svfloat64_t c2_f = svreinterpret_f64_u64(c1);
-                svfloat64_t c3_f = svreinterpret_f64_u64(c2);
-                svfloat64_t c1_f = svreinterpret_f64_u64(c3);
+                // // swap 3
+                // c0 = sveor_u64_m(usfh_23, c0, c2); // R1'
+                // c2 = sveor_u64_m(usfh_23, c0, c2); // R0' = R1
+                // c0 = sveor_u64_m(usfh_23, c0, c2); // R1''
 
-                acc0 = svadd_f64_m(predj, acc0, c0_f);
-                acc1 = svadd_f64_m(predj, acc1, c1_f);
-                acc2 = svadd_f64_m(predj, acc2, c2_f);
-                acc3 = svadd_f64_m(predj, acc3, c3_f);
+                // // swap 3
+                // c1 = sveor_u64_m(usfh_23, c1, c3); // R1'
+                // c3 = sveor_u64_m(usfh_23, c1, c3); // R0' = R1
+                // c1 = sveor_u64_m(usfh_23, c1, c3); // R1''
+
+                // // reinterpret back
+                // svfloat64_t c0_f = svreinterpret_f64_u64(c0);
+                // svfloat64_t c2_f = svreinterpret_f64_u64(c1);
+                // svfloat64_t c3_f = svreinterpret_f64_u64(c2);
+                // svfloat64_t c1_f = svreinterpret_f64_u64(c3);
+
+                acc0 = svadd_f64_m(predj, acc0, acc00_11_22_33);
+                acc1 = svadd_f64_m(predj, acc1, acc20_31_02_13);
+                acc2 = svadd_f64_m(predj, acc2, acc30_21_12_03);
+                acc3 = svadd_f64_m(predj, acc3, acc10_01_32_23);
             }
 
             // Store results back into C

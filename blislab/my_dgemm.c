@@ -53,6 +53,16 @@
 
 const char *dgemm_desc = "my blislab ";
 
+void printMat(int m, int n, double *A, char* name) {
+  printf("%s\n", name);
+  for (int i = 0; i < m; i++) {
+    for (int j = 0; j < n; j++) {
+      printf("%f ", A[i * n + j]);
+    }
+    printf("\n");
+  }
+}
+
 /*
  * pack one subpanel of A
  *
@@ -253,6 +263,9 @@ void bl_dgemm(
           );
         }
 #endif
+        printMat(ib, pb, packA, "packA");
+        printMat(pb, jb, packB, "packB");
+        
         bl_macro_kernel(
             ib,
             jb,
