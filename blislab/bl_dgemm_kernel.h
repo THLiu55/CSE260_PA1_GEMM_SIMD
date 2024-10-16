@@ -84,9 +84,9 @@ void bl_dgemm_ukr( int k,
 void my_dgemm_ukr( int k,
 		   int m,
 		   int n,
-        double *a,
-        double *b,
-        double *c,
+        const double * restrict a,
+        const double * restrict b,
+        const double * restrict c,
         unsigned long long ldc,
         aux_t* data );
 

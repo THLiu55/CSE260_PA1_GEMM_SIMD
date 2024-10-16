@@ -62,13 +62,13 @@ void bl_dgemm_ukr( int    k,
 void my_dgemm_ukr( int    K,
                    int    M,
                    int    N,
-                   float64_t *A,
-                   float64_t *B,
-                   float64_t *C,
+                   const double * restrict A,
+                   const double * restrict B,
+                   const double * restrict C,
                    unsigned long long ldc, 
                    aux_t* data ) 
 {
-    my_dgemm_ukr_4reg( K, M, N, A, B, C, ldc, data); 
+    my_dgemm_ukr_2reg_bf( K, M, N, A, B, C, ldc, data); 
 }
 
 void my_dgemm_ukr_naive( int    K,
@@ -119,38 +119,146 @@ void my_dgemm_ukr_sve( int    K,
 void my_dgemm_ukr_2reg( int    K,
                    int    M,
                    int    N,
-                   float64_t *A,
-                   float64_t *B,
-                   float64_t *C,
+                   const double * restrict A,
+                   const double * restrict B,
+                   const double * restrict C,
                    unsigned long long ldc, 
                    aux_t* data ) 
 {
-    const svbool_t all_active = svptrue_b64(); // 全激活掩码
+    // all active to show initialize a pred
+    const svbool_t all_active = svptrue_b64(); 
 
     for (int i = 0; i < M; ++i) {
         for (int j = 0; j < N; j += 2 * svcntd()) {
             
             svbool_t predj1 = svwhilelt_b64((__uint64_t)(j + svcntd()), (__uint64_t)N); 
-            svbool_t predj =  svptest_first(all_active, predj1)
+            svbool_t predj0 =  svptest_first(all_active, predj1)
                                 ? all_active : svwhilelt_b64((__uint64_t)j, (__uint64_t)N);
             svfloat64_t acc1 = svld1(predj1, &C[i * ldc + j + svcntd()]);
-            svfloat64_t acc0 = svld1(predj, &C[i * ldc + j]);
+            svfloat64_t acc0 = svld1(predj0, &C[i * ldc + j]);
 
             for (int k = 0; k < K; ++k) {
                 const svfloat64_t a = svdup_f64(A[k * M + i]);
                 
-                const svfloat64_t b0 = svld1(predj, &B[k * N + j]);
+                const svfloat64_t b0 = svld1(predj0, &B[k * N + j]);
+                
                 const svfloat64_t b1 = svld1(predj1, &B[k * N + j + svcntd()]);
 
-                acc0 = svmla_x(predj, acc0, a, b0);
+                acc0 = svmla_x(predj0, acc0, a, b0);
                 acc1 = svmla_x(predj1, acc1, a, b1);
             }
             
-            svst1(predj, &C[i * ldc + j], acc0);
+            svst1(predj0, &C[i * ldc + j], acc0);
             svst1(predj1, &C[i * ldc + j + svcntd()], acc1);
         }
     }
 }
+
+void my_dgemm_ukr_2reg_bf( int    K,
+                           int    M,
+                           int    N,
+                           const double * restrict A,
+                           const double * restrict B,
+                           const double * restrict C,
+                           unsigned long long ldc, 
+                           aux_t* data ) 
+{
+    const svbool_t all_active = svptrue_b64();  // Predicate for all active elements
+    
+    // refer from https://piazza.com/class/m1gqb1f5ndn492/post/70
+    const __uint64_t shf_idx_2[4] = {1, 0, 3, 2};
+    const svbool_t shf_pred = svwhilelt_b64_u64(0, 3);
+    const svuint64_t shf_0x5 = svld1(shf_pred, shf_idx_2);
+    
+
+    // Create a predicate for index 1 or 2
+    svbool_t usfh_123 = svwhilelt_b64(1, 3);
+    svbool_t usfh_3 = svwhilelt_b64(3, 3);
+    const svbool_t usfh_12 = sveor_b_z(svptrue_b64(), usfh_123, usfh_3);
+    const svbool_t usfh_23 = svwhilelt_b64(2, 3);  
+
+    for (int i = 0; i < M; i += svcntd()) {
+        for (int j = 0; j < N; j += svcntd()) {  
+            
+            const svbool_t predj = svwhilelt_b64((__uint64_t)j, (__uint64_t)N);
+
+            svfloat64_t acc0 = svld1(predj, &C[i * ldc + j]);
+            svfloat64_t acc1 = svld1(predj, &C[(i + 1) * ldc + j]);
+            svfloat64_t acc2 = svld1(predj, &C[(i + 2) * ldc + j]);
+            svfloat64_t acc3 = svld1(predj, &C[(i + 3) * ldc + j]);
+
+            // c00_11_22_33 c20_31_02_13 c30_21_12_03 c10_01_32_23
+            svfloat64_t acc00_11_22_33 = svdup_f64(0);
+            svfloat64_t acc20_31_02_13 = svdup_f64(0);
+            svfloat64_t acc30_21_12_03 = svdup_f64(0);
+            svfloat64_t acc10_01_32_23 = svdup_f64(0);
+
+            for (int k = 0; k < K; k += svcntd()) {
+                const svfloat64_t a = svld1(predj, &A[k * M + j]); 
+
+                svfloat64_t b = svld1(predj, &B[k * N + j]); 
+                acc00_11_22_33 = svmla_f64_m(predj, acc00_11_22_33, a, b);
+
+                // b << 64 * 2, form {0 1 2 3} to {2 3 1 0}
+                b = svext(b, b, 2);  
+                acc20_31_02_13 = svmla_f64_m(predj, acc20_31_02_13, a, b);
+
+                // shuffle b, form {2 3 1 0} to {3 2 1 0}
+                b = svtbl(b, shf_0x5);
+                acc30_21_12_03 = svmla_f64_m(predj, acc30_21_12_03, a, b);
+
+                // b << 64 * 2, from {3 2 1 0} to {2 1 4 3}
+                b = svext(b, b, 2);  
+                acc10_01_32_23 = svmla_f64_m(predj, acc10_01_32_23, a, b);
+
+                // 0->0 1->2 2->3 3->1
+                svuint64_t c0 = svreinterpret_u64_f64(acc00_11_22_33);
+                svuint64_t c1 = svreinterpret_u64_f64(acc20_31_02_13);
+                svuint64_t c2 = svreinterpret_u64_f64(acc30_21_12_03);
+                svuint64_t c3 = svreinterpret_u64_f64(acc10_01_32_23);
+
+                // unshuffle swap1 
+                c0 = sveor_u64_m(usfh_12, c0, c3); // R1'
+                c3 = sveor_u64_m(usfh_12, c0, c3); // R0' = R1
+                c0 = sveor_u64_m(usfh_12, c0, c3); // R1''
+
+                // swap 2
+                c1 = sveor_u64_m(usfh_12, c1, c2); // R1'
+                c2 = sveor_u64_m(usfh_12, c1, c2); // R0' = R1
+                c1 = sveor_u64_m(usfh_12, c1, c2); // R1''
+
+                // swap 3
+                c0 = sveor_u64_m(usfh_23, c0, c2); // R1'
+                c2 = sveor_u64_m(usfh_23, c0, c2); // R0' = R1
+                c0 = sveor_u64_m(usfh_23, c0, c2); // R1''
+
+                // swap 3
+                c1 = sveor_u64_m(usfh_23, c1, c3); // R1'
+                c3 = sveor_u64_m(usfh_23, c1, c3); // R0' = R1
+                c1 = sveor_u64_m(usfh_23, c1, c3); // R1''
+
+                // reinterpret back
+                svfloat64_t c0_f = svreinterpret_f64_u64(c0);
+                svfloat64_t c2_f = svreinterpret_f64_u64(c1);
+                svfloat64_t c3_f = svreinterpret_f64_u64(c2);
+                svfloat64_t c1_f = svreinterpret_f64_u64(c3);
+
+                acc0 = svadd_f64_m(predj, acc0, c0_f);
+                acc1 = svadd_f64_m(predj, acc1, c1_f);
+                acc2 = svadd_f64_m(predj, acc2, c2_f);
+                acc3 = svadd_f64_m(predj, acc3, c3_f);
+            }
+
+            // Store results back into C
+            // svst1(predj, &C[i * ldc + j], acc0);
+            svst1(predj, &C[i * ldc + j], acc0);
+            svst1(predj, &C[(i + 1) * ldc + j], acc1);
+            svst1(predj, &C[(i + 2) * ldc + j], acc2);
+            svst1(predj, &C[(i + 3) * ldc + j], acc3);
+        }
+    }
+}
+
 
 void my_dgemm_ukr_4reg( int    K,
                    int    M,
@@ -161,7 +269,7 @@ void my_dgemm_ukr_4reg( int    K,
                    unsigned long long ldc, 
                    aux_t* data ) 
 {
-    const svbool_t all_active = svptrue_b64(); // 全激活掩码
+    const svbool_t all_active = svptrue_b64(); 
 
     for (int i = 0; i < M; ++i) {
         for (int j = 0; j < N; j += 4 * svcntd()) {
