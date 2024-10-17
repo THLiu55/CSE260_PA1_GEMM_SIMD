@@ -154,11 +154,12 @@ void my_dgemm_ukr_2reg( int    K,
     }
 }
 
+#include <stdbool.h>
 void my_dgemm_ukr_2reg_bf( int    K,
                            int    M,
                            int    N,
-                           const double * restrict A,
                            const double * restrict B,
+                           const double * restrict A,
                            const double * restrict C,
                            unsigned long long ldc, 
                            aux_t* data ) 
@@ -177,7 +178,28 @@ void my_dgemm_ukr_2reg_bf( int    K,
     svbool_t usfh_123 = svwhilelt_b64(1, 4);
     svbool_t usfh_3 = svwhilelt_b64(3, 4);
     const svbool_t usfh_12 = sveor_b_z(svptrue_b64(), usfh_123, usfh_3);
-    const svbool_t usfh_23 = svwhilelt_b64(2, 4);  
+    const svbool_t usfh_23 = svnot_b_z(svptrue_b64(), svwhilelt_b64(2, 4));
+
+    uint64_t lanes = svcntd();  // Number of 64-bit lanes
+    uint64_t arr[lanes];
+
+    // For usfh_12
+    svuint64_t ones = svdup_u64_z(usfh_12, 1);  // Active lanes have value 1
+    svst1_u64(svptrue_b64(), arr, ones);
+    printf("usfh_12 predicate per lane:\n");
+    for (uint64_t i = 0; i < lanes; i++) {
+        printf(" %llu ", arr[i]);
+    }
+    printf("\n");
+
+    // For usfh_23
+    ones = svdup_u64_z(usfh_23, 1);  // Active lanes have value 1
+    svst1_u64(svptrue_b64(), arr, ones);
+    printf("usfh_23 predicate per lane:\n");
+    for (uint64_t i = 0; i < lanes; i++) {
+        printf(" %llu ", arr[i]);
+    }
+    printf("\n");
 
     for (int i = 0; i < M; i += svcntd()) {
         for (int j = 0; j < N; j += svcntd()) {  
@@ -189,13 +211,12 @@ void my_dgemm_ukr_2reg_bf( int    K,
             svfloat64_t acc2 = svld1(predj, &C[(i + 2) * ldc + j]);
             svfloat64_t acc3 = svld1(predj, &C[(i + 3) * ldc + j]);
 
-            // c00_11_22_33 c20_31_02_13 c30_21_12_03 c10_01_32_23
-            svfloat64_t acc00_11_22_33 = svdup_f64(0);
-            svfloat64_t acc20_31_02_13 = svdup_f64(0);
-            svfloat64_t acc30_21_12_03 = svdup_f64(0);
-            svfloat64_t acc10_01_32_23 = svdup_f64(0);
+            for (int k = 0; k < K; ++k) {
+                svfloat64_t acc00_11_22_33 = svdup_f64(0);
+                svfloat64_t acc20_31_02_13 = svdup_f64(0);
+                svfloat64_t acc30_21_12_03 = svdup_f64(0);
+                svfloat64_t acc10_01_32_23 = svdup_f64(0);
 
-            for (int k = 0; k < K; k += svcntd()) {
                 const svfloat64_t a = svld1(predj, &A[k * M + j]); 
                 svfloat64_t b = svld1(predj, &B[k * N + j]); 
 
@@ -241,46 +262,45 @@ void my_dgemm_ukr_2reg_bf( int    K,
                 double *acc30_21_12_03_ptr = (double*)&acc30_21_12_03;
 
                 printf("acc00_11_22_33: %f %f %f %f\n", acc00_11_22_33_ptr[0], acc00_11_22_33_ptr[1], acc00_11_22_33_ptr[2], acc00_11_22_33_ptr[3]);
-                printf("acc10_01_32_23: %f %f %f %f\n", acc10_01_32_23_ptr[0], acc10_01_32_23_ptr[1], acc10_01_32_23_ptr[2], acc10_01_32_23_ptr[3]);
                 printf("acc20_31_02_13: %f %f %f %f\n", acc20_31_02_13_ptr[0], acc20_31_02_13_ptr[1], acc20_31_02_13_ptr[2], acc20_31_02_13_ptr[3]);
                 printf("acc30_21_12_03: %f %f %f %f\n", acc30_21_12_03_ptr[0], acc30_21_12_03_ptr[1], acc30_21_12_03_ptr[2], acc30_21_12_03_ptr[3]);
+                printf("acc10_01_32_23: %f %f %f %f\n", acc10_01_32_23_ptr[0], acc10_01_32_23_ptr[1], acc10_01_32_23_ptr[2], acc10_01_32_23_ptr[3]);
 
                 // 0->0 1->2 2->3 3->1
-                svuint64_t c0 = svreinterpret_u64_f64(acc00_11_22_33);
-                svuint64_t c1 = svreinterpret_u64_f64(acc20_31_02_13);
-                svuint64_t c2 = svreinterpret_u64_f64(acc30_21_12_03);
-                svuint64_t c3 = svreinterpret_u64_f64(acc10_01_32_23);
-
+                // svuint64_t c0 = svreinterpret_u64_f64(acc00_11_22_33);
                 // unshuffle swap1 
-                c0 = sveor_u64_m(usfh_12, c0, c3); // R1'
-                c3 = sveor_u64_m(usfh_12, c0, c3); // R0' = R1
-                c0 = sveor_u64_m(usfh_12, c0, c3); // R1''
-
-                // swap 2
-                c1 = sveor_u64_m(usfh_12, c1, c2); // R1'
-                c2 = sveor_u64_m(usfh_12, c1, c2); // R0' = R1
-                c1 = sveor_u64_m(usfh_12, c1, c2); // R1''
-
-                // swap 3
-                c0 = sveor_u64_m(usfh_23, c0, c2); // R1'
-                c2 = sveor_u64_m(usfh_23, c0, c2); // R0' = R1
-                c0 = sveor_u64_m(usfh_23, c0, c2); // R1''
-
-                // swap 3
-                c1 = sveor_u64_m(usfh_23, c1, c3); // R1'
-                c3 = sveor_u64_m(usfh_23, c1, c3); // R0' = R1
-                c1 = sveor_u64_m(usfh_23, c1, c3); // R1''
+                // c0 = sveor_u64_m(usfh_12, c0, c3); // R1'
 
                 // reinterpret back
-                svfloat64_t c0_f = svreinterpret_f64_u64(c0);
-                svfloat64_t c2_f = svreinterpret_f64_u64(c1);
-                svfloat64_t c3_f = svreinterpret_f64_u64(c2);
-                svfloat64_t c1_f = svreinterpret_f64_u64(c3);
+                // svfloat64_t c0_f = svreinterpret_f64_u64(c0);
 
-                acc0 = svadd_f64_m(predj, acc0, acc00_11_22_33);
-                acc1 = svadd_f64_m(predj, acc1, acc20_31_02_13);
-                acc2 = svadd_f64_m(predj, acc2, acc30_21_12_03);
-                acc3 = svadd_f64_m(predj, acc3, acc10_01_32_23);
+// Swap acc00_11_22_33 and acc10_01_32_23 using usfh_12
+svfloat64_t temp = svsel_f64(usfh_12, acc00_11_22_33, acc10_01_32_23);
+acc10_01_32_23 = svsel_f64(usfh_12, acc10_01_32_23, acc00_11_22_33);
+acc00_11_22_33 = temp;
+
+// Swap acc20_31_02_13 and acc30_21_12_03 using usfh_12
+temp = svsel_f64(usfh_12, acc20_31_02_13, acc30_21_12_03);
+acc30_21_12_03 = svsel_f64(usfh_12, acc30_21_12_03, acc20_31_02_13);
+acc20_31_02_13 = temp;
+
+// Swap acc00_11_22_33 and acc30_21_12_03 using usfh_23
+temp = svsel_f64(usfh_23, acc00_11_22_33, acc30_21_12_03);
+acc30_21_12_03 = svsel_f64(usfh_23, acc30_21_12_03, acc00_11_22_33);
+acc00_11_22_33 = temp;
+
+// Swap acc20_31_02_13 and acc10_01_32_23 using usfh_23
+temp = svsel_f64(usfh_23, acc20_31_02_13, acc10_01_32_23);
+acc10_01_32_23 = svsel_f64(usfh_23, acc10_01_32_23, acc20_31_02_13);
+acc20_31_02_13 = temp;
+
+// Update accumulators
+acc0 = svadd_f64_m(predj, acc0, acc20_31_02_13 );
+acc1 = svadd_f64_m(predj, acc1, acc30_21_12_03);
+acc2 = svadd_f64_m(predj, acc2, acc20_31_02_13);
+acc3 = svadd_f64_m(predj, acc3, acc10_01_32_23);
+    
+
                 double * acc0_p = (double*)&acc0;
                 double * acc1_p = (double*)&acc1;
                 double * acc2_p = (double*)&acc2;
@@ -290,7 +310,6 @@ void my_dgemm_ukr_2reg_bf( int    K,
                 printf("acc1: %f %f %f %f\n", acc1_p[0], acc1_p[1], acc1_p[2], acc1_p[3]);
                 printf("acc2: %f %f %f %f\n", acc2_p[0], acc2_p[1], acc2_p[2], acc2_p[3]);
                 printf("acc3: %f %f %f %f\n", acc3_p[0], acc3_p[1], acc3_p[2], acc3_p[3]);
-
             }
             // Store results back into C
             // svst1(predj, &C[i * ldc + j], acc0);
@@ -299,9 +318,9 @@ void my_dgemm_ukr_2reg_bf( int    K,
             svst1(predj, &C[(i + 2) * ldc + j], acc2);
             svst1(predj, &C[(i + 3) * ldc + j], acc3);
         }
-    }
+    
 }
-
+}
 
 void my_dgemm_ukr_4reg( int    K,
                    int    M,
