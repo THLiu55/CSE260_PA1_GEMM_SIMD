@@ -275,16 +275,16 @@ void my_dgemm_ukr_4reg( int    K,
                    aux_t* data ) 
 {
     const svbool_t all_active = svptrue_b64(); 
-
+    const __uint64_t vl = svcntd();
     for (int i = 0; i < M; ++i) {
         for (int j = 0; j < N; j += 16) {
             // unlikely
             if (__builtin_expect(j + 16 > N, 0)) {
-                svbool_t predj3 = svwhilelt_b64((__uint64_t)(j + 12), (__uint64_t) N); 
+                svbool_t predj3 = svwhilelt_b64((__uint64_t)(j + 3 * vl), (__uint64_t) N); 
                 svbool_t predj2 =  svptest_first(all_active, predj3)
-                                ? all_active : svwhilelt_b64((__uint64_t)(j + 8), (__uint64_t)N);
+                                ? all_active : svwhilelt_b64((__uint64_t)(j + 2 * vl), (__uint64_t)N);
                 svbool_t predj1 = svptest_first(all_active, predj2)
-                                    ? all_active : svwhilelt_b64((__uint64_t)(j + 4), (__uint64_t)N); 
+                                    ? all_active : svwhilelt_b64((__uint64_t)(j + vl), (__uint64_t)N); 
                 svbool_t predj =  svptest_first(all_active, predj1)
                                     ? all_active : svwhilelt_b64((__uint64_t)j, (__uint64_t)N);
 
@@ -351,13 +351,13 @@ void my_dgemm_ukr_4reg( int    K,
 
 
 void my_dgemm_ukr_8reg(
-    int    K,
-    int    M,
-    int    N,
-    float64_t *A,
-    float64_t *B,
-    float64_t *C,
-    unsigned long long ldc, 
+    const int    K,
+    const int    M,
+    const int    N,
+    const float64_t * restrict A,
+    const float64_t * restrict B,
+    const float64_t * restrict C,
+    const unsigned long long ldc, 
     aux_t* data ) 
 {
     const int VL = svcntd();  // Vector length for double-precision elements
@@ -368,10 +368,6 @@ void my_dgemm_ukr_8reg(
             // Unlikely branch to handle tail cases
             if (__builtin_expect(j + 8 * VL > N, 0)){
                 if (__builtin_expect(j + 4 * VL > N, 0)) {
-                    svbool_t pred7 = svwhilelt_b64((uint64_t)(j + 7 * VL), (uint64_t)N); 
-                    svbool_t pred6 = svwhilelt_b64((uint64_t)(j + 6 * VL), (uint64_t)N);
-                    svbool_t pred5 = svwhilelt_b64((uint64_t)(j + 5 * VL), (uint64_t)N);
-                    svbool_t pred4 = svwhilelt_b64((uint64_t)(j + 4 * VL), (uint64_t)N);
                     svbool_t pred3 = svwhilelt_b64((uint64_t)(j + 3 * VL), (uint64_t)N); 
                     svbool_t pred2 = svwhilelt_b64((uint64_t)(j + 2 * VL), (uint64_t)N);
                     svbool_t pred1 = svwhilelt_b64((uint64_t)(j + 1 * VL), (uint64_t)N); 
@@ -380,38 +376,22 @@ void my_dgemm_ukr_8reg(
                     svfloat64_t acc1 = svld1(pred1, &C[i * ldc + j + 1 * VL]);
                     svfloat64_t acc2 = svld1(pred2, &C[i * ldc + j + 2 * VL]);
                     svfloat64_t acc3 = svld1(pred3, &C[i * ldc + j + 3 * VL]);
-                    svfloat64_t acc4 = svld1(pred4, &C[i * ldc + j + 4 * VL]);
-                    svfloat64_t acc5 = svld1(pred5, &C[i * ldc + j + 5 * VL]);
-                    svfloat64_t acc6 = svld1(pred6, &C[i * ldc + j + 6 * VL]);
-                    svfloat64_t acc7 = svld1(pred7, &C[i * ldc + j + 7 * VL]);
                     for (int k = 0; k < K; ++k) {
                         const svfloat64_t a = svdup_f64(A[k * M + i]);
-                        float64_t* b_ptr = &B[k * N + j];
+                        const float64_t* b_ptr = &B[k * N + j];
                         svfloat64_t b0 = svld1(pred0, b_ptr + 0 * VL);
                         svfloat64_t b1 = svld1(pred1, b_ptr + 1 * VL);
                         svfloat64_t b2 = svld1(pred2, b_ptr + 2 * VL);
                         svfloat64_t b3 = svld1(pred3, b_ptr + 3 * VL);
-                        svfloat64_t b4 = svld1(pred4, b_ptr + 4 * VL);
-                        svfloat64_t b5 = svld1(pred5, b_ptr + 5 * VL);
-                        svfloat64_t b6 = svld1(pred6, b_ptr + 6 * VL);
-                        svfloat64_t b7 = svld1(pred7, b_ptr + 7 * VL);
                         acc0 = svmla_f64_m(pred0, acc0, a, b0);
                         acc1 = svmla_f64_m(pred1, acc1, a, b1);
                         acc2 = svmla_f64_m(pred2, acc2, a, b2);
                         acc3 = svmla_f64_m(pred3, acc3, a, b3);
-                        acc4 = svmla_f64_m(pred4, acc4, a, b4);
-                        acc5 = svmla_f64_m(pred5, acc5, a, b5);
-                        acc6 = svmla_f64_m(pred6, acc6, a, b6);
-                        acc7 = svmla_f64_m(pred7, acc7, a, b7);
                     }
                     svst1(pred0, &C[i * ldc + j + 0 * VL], acc0);
                     svst1(pred1, &C[i * ldc + j + 1 * VL], acc1);
                     svst1(pred2, &C[i * ldc + j + 2 * VL], acc2);
                     svst1(pred3, &C[i * ldc + j + 3 * VL], acc3);
-                    svst1(pred4, &C[i * ldc + j + 4 * VL], acc4);
-                    svst1(pred5, &C[i * ldc + j + 5 * VL], acc5);
-                    svst1(pred6, &C[i * ldc + j + 6 * VL], acc6);
-                    svst1(pred7, &C[i * ldc + j + 7 * VL], acc7);
                 } else {
                     svbool_t pred7 = svwhilelt_b64((uint64_t)(j + 7 * VL), (uint64_t)N); 
                     svbool_t pred6 = svwhilelt_b64((uint64_t)(j + 6 * VL), (uint64_t)N);
@@ -549,12 +529,11 @@ void my_dgemm_ukr_16reg(
     unsigned long long ldc, 
     aux_t* data ) 
 {
-    const int VL = svcntd();  // 获取SVE的向量长度（双精度元素个数）
+    const int VL = svcntd();  
     const svbool_t all_active = svptrue_b64(); 
 
     for (int i = 0; i < M; ++i) {
         for (int j = 0; j < N; j += 16 * VL) {
-            // 处理边界情况，当j + 16 * VL 超出 N时
             if (__builtin_expect(j + 16 * VL > N, 0)) {
                 svbool_t pred0 = svwhilelt_b64((uint64_t)(j + 0 * VL), (uint64_t)N);
                 svbool_t pred1 = svwhilelt_b64((uint64_t)(j + 1 * VL), (uint64_t)N);

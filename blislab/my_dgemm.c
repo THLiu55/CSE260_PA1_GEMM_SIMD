@@ -148,14 +148,25 @@ static inline void packB_kcxnc_d(
     int ldXB,  // distance between rows of B
     double *packB)  // packed version of subpanel B
 {
-  int i, p;
+    int i, p;
+    svbool_t pg;
+    svfloat64_t vec;
+    int vl = svcntd(); // Vector length in double precision
+    const svbool_t all_true = svwhilelt_b64(0, n);
 
-  for (i = 0; i < k; ++i) {
-    for (p = 0; p < n; ++p) {
-      packB[i * n + p] = XB[p];
+    for (i = 0; i < k; ++i) {
+        for (p = 0; p < n; p += vl) {
+          if (__builtin_expect(p + vl >= n, 0)) {
+            pg = svwhilelt_b64(p, n);
+            vec = svld1(pg, &XB[p]);
+            svst1(pg, &packB[i * n + p], vec);
+          } else {
+            vec = svld1(all_true, &XB[p]);
+            svst1(all_true, &packB[i * n + p], vec);
+          }
+        }
+        XB += ldXB;
     }
-    XB += ldXB;
-  }
 }
 
 /*
