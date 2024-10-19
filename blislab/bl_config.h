@@ -60,8 +60,8 @@ extern "C" {
 #define DGEMM_KC 64
 #define DGEMM_MC 64
 #define DGEMM_NC 64
-#define DGEMM_MR 8
-#define DGEMM_NR 16     
+#define DGEMM_MR 16
+#define DGEMM_NR 32     
 // for 4reg, best option should be X, 16.
 #endif
 

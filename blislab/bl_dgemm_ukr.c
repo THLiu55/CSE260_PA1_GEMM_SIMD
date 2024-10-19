@@ -372,19 +372,20 @@ void my_dgemm_ukr_8reg(
                     svbool_t pred2 = svwhilelt_b64((uint64_t)(j + 2 * VL), (uint64_t)N);
                     svbool_t pred1 = svwhilelt_b64((uint64_t)(j + 1 * VL), (uint64_t)N); 
                     svbool_t pred0 = svwhilelt_b64((uint64_t)j, (uint64_t)N);
-                    svfloat64_t acc0 = svld1(pred0, &C[i * ldc + j + 0 * VL]);
-                    svfloat64_t acc1 = svld1(pred1, &C[i * ldc + j + 1 * VL]);
-                    svfloat64_t acc2 = svld1(pred2, &C[i * ldc + j + 2 * VL]);
-                    svfloat64_t acc3 = svld1(pred3, &C[i * ldc + j + 3 * VL]);
+                    register svfloat64_t acc0 = svld1(pred0, &C[i * ldc + j + 0 * VL]);
+                    register svfloat64_t acc1 = svld1(pred1, &C[i * ldc + j + 1 * VL]);
+                    register svfloat64_t acc2 = svld1(pred2, &C[i * ldc + j + 2 * VL]);
+                    register svfloat64_t acc3 = svld1(pred3, &C[i * ldc + j + 3 * VL]);
+                    register svfloat64_t a, b0, b1, b2, b3;
                     for (int k = 0; k < K; ++k) {
-                        const svfloat64_t a = svdup_f64(A[k * M + i]);
+                        a = svdup_f64(A[k * M + i]);
                         const float64_t* b_ptr = &B[k * N + j];
-                        svfloat64_t b0 = svld1(pred0, b_ptr + 0 * VL);
-                        svfloat64_t b1 = svld1(pred1, b_ptr + 1 * VL);
-                        svfloat64_t b2 = svld1(pred2, b_ptr + 2 * VL);
-                        svfloat64_t b3 = svld1(pred3, b_ptr + 3 * VL);
+                        b0 = svld1(pred0, b_ptr + 0 * VL);
+                        b1 = svld1(pred1, b_ptr + 1 * VL);
                         acc0 = svmla_f64_m(pred0, acc0, a, b0);
+                        b2 = svld1(pred2, b_ptr + 2 * VL);
                         acc1 = svmla_f64_m(pred1, acc1, a, b1);
+                        b3 = svld1(pred3, b_ptr + 3 * VL);
                         acc2 = svmla_f64_m(pred2, acc2, a, b2);
                         acc3 = svmla_f64_m(pred3, acc3, a, b3);
                     }
@@ -397,33 +398,33 @@ void my_dgemm_ukr_8reg(
                     svbool_t pred6 = svwhilelt_b64((uint64_t)(j + 6 * VL), (uint64_t)N);
                     svbool_t pred5 = svwhilelt_b64((uint64_t)(j + 5 * VL), (uint64_t)N);
                     svbool_t pred4 = svwhilelt_b64((uint64_t)(j + 4 * VL), (uint64_t)N);
-                    svfloat64_t acc0 = svld1(all_active, &C[i * ldc + j + 0 * VL]);
-                    svfloat64_t acc1 = svld1(all_active, &C[i * ldc + j + 1 * VL]);
-                    svfloat64_t acc2 = svld1(all_active, &C[i * ldc + j + 2 * VL]);
-                    svfloat64_t acc3 = svld1(all_active, &C[i * ldc + j + 3 * VL]);
-                    svfloat64_t acc4 = svld1(pred4, &C[i * ldc + j + 4 * VL]);
-                    svfloat64_t acc5 = svld1(pred5, &C[i * ldc + j + 5 * VL]);
-                    svfloat64_t acc6 = svld1(pred6, &C[i * ldc + j + 6 * VL]);
-                    svfloat64_t acc7 = svld1(pred7, &C[i * ldc + j + 7 * VL]);
+                    register svfloat64_t acc0 = svld1(all_active, &C[i * ldc + j + 0 * VL]);
+                    register svfloat64_t acc1 = svld1(all_active, &C[i * ldc + j + 1 * VL]);
+                    register svfloat64_t acc2 = svld1(all_active, &C[i * ldc + j + 2 * VL]);
+                    register svfloat64_t acc3 = svld1(all_active, &C[i * ldc + j + 3 * VL]);
+                    register svfloat64_t acc4 = svld1(pred4, &C[i * ldc + j + 4 * VL]);
+                    register svfloat64_t acc5 = svld1(pred5, &C[i * ldc + j + 5 * VL]);
+                    register svfloat64_t acc6 = svld1(pred6, &C[i * ldc + j + 6 * VL]);
+                    register svfloat64_t acc7 = svld1(pred7, &C[i * ldc + j + 7 * VL]);
+                    register svfloat64_t a, b0, b1, b2, b3, b4, b5, b6, b7;
                     for (int k = 0; k < K; ++k) {
-                        const svfloat64_t a = svdup_f64(A[k * M + i]);
+                        a = svdup_f64(A[k * M + i]);
 
                         const float64_t* b_ptr = &B[k * N + j];
-                        svfloat64_t b0 = svld1(all_active, b_ptr + 0 * VL);
-                        svfloat64_t b1 = svld1(all_active, b_ptr + 1 * VL);
-                        svfloat64_t b2 = svld1(all_active, b_ptr + 2 * VL);
-                        svfloat64_t b3 = svld1(all_active, b_ptr + 3 * VL);
-                        svfloat64_t b4 = svld1(all_active, b_ptr + 4 * VL);
-                        svfloat64_t b5 = svld1(all_active, b_ptr + 5 * VL);
-                        svfloat64_t b6 = svld1(all_active, b_ptr + 6 * VL);
-                        svfloat64_t b7 = svld1(all_active, b_ptr + 7 * VL);
-
+                        b0 = svld1(all_active, b_ptr + 0 * VL);
+                        b1 = svld1(all_active, b_ptr + 1 * VL);
                         acc0 = svmla_f64_x(all_active, acc0, a, b0);
+                        b2 = svld1(all_active, b_ptr + 2 * VL);
                         acc1 = svmla_f64_x(all_active, acc1, a, b1);
+                        b3 = svld1(all_active, b_ptr + 3 * VL);
                         acc2 = svmla_f64_x(all_active, acc2, a, b2);
+                        b4 = svld1(all_active, b_ptr + 4 * VL);
                         acc3 = svmla_f64_x(all_active, acc3, a, b3);
+                        b5 = svld1(all_active, b_ptr + 5 * VL);
                         acc4 = svmla_f64_x(pred4, acc4, a, b4);
+                        b6 = svld1(all_active, b_ptr + 6 * VL);
                         acc5 = svmla_f64_x(pred5, acc5, a, b5);
+                        b7 = svld1(all_active, b_ptr + 7 * VL);
                         acc6 = svmla_f64_x(pred6, acc6, a, b6);
                         acc7 = svmla_f64_x(pred7, acc7, a, b7);
                     }
@@ -438,34 +439,34 @@ void my_dgemm_ukr_8reg(
                 }
             } else {
                 // Main loop body with 8 accumulators
-                svfloat64_t acc0 = svld1(all_active, &C[i * ldc + j + 0 * VL]);
-                svfloat64_t acc1 = svld1(all_active, &C[i * ldc + j + 1 * VL]);
-                svfloat64_t acc2 = svld1(all_active, &C[i * ldc + j + 2 * VL]);
-                svfloat64_t acc3 = svld1(all_active, &C[i * ldc + j + 3 * VL]);
-                svfloat64_t acc4 = svld1(all_active, &C[i * ldc + j + 4 * VL]);
-                svfloat64_t acc5 = svld1(all_active, &C[i * ldc + j + 5 * VL]);
-                svfloat64_t acc6 = svld1(all_active, &C[i * ldc + j + 6 * VL]);
-                svfloat64_t acc7 = svld1(all_active, &C[i * ldc + j + 7 * VL]);
-
+                register svfloat64_t acc0 = svld1(all_active, &C[i * ldc + j + 0 * VL]);
+                register svfloat64_t acc1 = svld1(all_active, &C[i * ldc + j + 1 * VL]);
+                register svfloat64_t acc2 = svld1(all_active, &C[i * ldc + j + 2 * VL]);
+                register svfloat64_t acc3 = svld1(all_active, &C[i * ldc + j + 3 * VL]);
+                register svfloat64_t acc4 = svld1(all_active, &C[i * ldc + j + 4 * VL]);
+                register svfloat64_t acc5 = svld1(all_active, &C[i * ldc + j + 5 * VL]);
+                register svfloat64_t acc6 = svld1(all_active, &C[i * ldc + j + 6 * VL]);
+                register svfloat64_t acc7 = svld1(all_active, &C[i * ldc + j + 7 * VL]);
+                register svfloat64_t a, b0, b1, b2, b3, b4, b5, b6, b7;
+                // prefetch B
+                svprfd(all_active, &B, SV_PLDL1KEEP);
                 for (int k = 0; k < K; ++k) {
-                    const svfloat64_t a = svdup_f64(A[k * M + i]);
-
+                    a = svdup_f64(A[k * M + i]);
                     const float64_t* b_ptr = &B[k * N + j];
-                    svfloat64_t b0 = svld1(all_active, b_ptr + 0 * VL);
-                    svfloat64_t b1 = svld1(all_active, b_ptr + 1 * VL);
-                    svfloat64_t b2 = svld1(all_active, b_ptr + 2 * VL);
-                    svfloat64_t b3 = svld1(all_active, b_ptr + 3 * VL);
-                    svfloat64_t b4 = svld1(all_active, b_ptr + 4 * VL);
-                    svfloat64_t b5 = svld1(all_active, b_ptr + 5 * VL);
-                    svfloat64_t b6 = svld1(all_active, b_ptr + 6 * VL);
-                    svfloat64_t b7 = svld1(all_active, b_ptr + 7 * VL);
-
+                    b0 = svld1(all_active, b_ptr + 0 * VL);
+                    b1 = svld1(all_active, b_ptr + 1 * VL);
                     acc0 = svmla_f64_x(all_active, acc0, a, b0);
+                    b2 = svld1(all_active, b_ptr + 2 * VL);
                     acc1 = svmla_f64_x(all_active, acc1, a, b1);
+                    b3 = svld1(all_active, b_ptr + 3 * VL);
                     acc2 = svmla_f64_x(all_active, acc2, a, b2);
+                    b4 = svld1(all_active, b_ptr + 4 * VL);
                     acc3 = svmla_f64_x(all_active, acc3, a, b3);
+                    b5 = svld1(all_active, b_ptr + 5 * VL);
                     acc4 = svmla_f64_x(all_active, acc4, a, b4);
+                    b6 = svld1(all_active, b_ptr + 6 * VL);
                     acc5 = svmla_f64_x(all_active, acc5, a, b5);
+                    b7 = svld1(all_active, b_ptr + 7 * VL);
                     acc6 = svmla_f64_x(all_active, acc6, a, b6);
                     acc7 = svmla_f64_x(all_active, acc7, a, b7);
                 }
