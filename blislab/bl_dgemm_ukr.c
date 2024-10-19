@@ -448,8 +448,6 @@ void my_dgemm_ukr_8reg(
                 register svfloat64_t acc6 = svld1(all_active, &C[i * ldc + j + 6 * VL]);
                 register svfloat64_t acc7 = svld1(all_active, &C[i * ldc + j + 7 * VL]);
                 register svfloat64_t a, b0, b1, b2, b3, b4, b5, b6, b7;
-                // prefetch B
-                svprfd(all_active, &B, SV_PLDL1KEEP);
                 for (int k = 0; k < K; ++k) {
                     a = svdup_f64(A[k * M + i]);
                     const float64_t* b_ptr = &B[k * N + j];
