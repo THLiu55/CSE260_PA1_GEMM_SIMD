@@ -2,6 +2,8 @@
 #include "bl_dgemm_kernel.h"
 #include "bl_dgemm.h"
 
+#include "bl_dgemm_ukr_4x.h"
+
 #include <arm_sve.h>
 
 #define a(i, j, ld) a[ (i)*(ld) + (j) ]
@@ -46,19 +48,6 @@ void bl_dgemm_ukr( int    k,
 // - define BL_MICRO_KERNEL appropriately in bl_config.h
 //
 
-// static void my_dgemm_ukr_sve( int    k,
-//                    int    m,
-//                    int    n,
-//                    double *a,
-//                    double *b,
-//                    double *c,
-//                    unsigned long long ldc, 
-//                    aux_t* data ) 
-// {   
-//     int l, j, i;
-//     for ()
-// }
-
 void my_dgemm_ukr( int    K,
                    int    M,
                    int    N,
@@ -68,13 +57,14 @@ void my_dgemm_ukr( int    K,
                    unsigned long long ldc, 
                    aux_t* data ) 
 {
-    if (__builtin_expect(N > 16, 1)) {
-        my_dgemm_ukr_8reg( K, M, N, A, B, C, ldc, data); 
-    } else if (N > 8) {
-        my_dgemm_ukr_4reg( K, M, N, A, B, C, ldc, data); 
-    } else {
-        my_dgemm_ukr_2reg( K, M, N, A, B, C, ldc, data); 
-    }
+    // if (__builtin_expect(N > 16, 1)) {
+    //     my_dgemm_ukr_8reg( K, M, N, A, B, C, ldc, data); 
+    // } else if (N > 8) {
+    //     my_dgemm_ukr_4reg( K, M, N, A, B, C, ldc, data); 
+    // } else {
+    //     my_dgemm_ukr_2reg( K, M, N, A, B, C, ldc, data); 
+    // }
+    my_dgemm_ukr_2reg_4x8( K, M, N, A, B, C, ldc, data); 
 }
 
 void my_dgemm_ukr_naive( int    K,
@@ -122,13 +112,13 @@ void my_dgemm_ukr_sve( int    K,
 }
 
 
-void my_dgemm_ukr_2reg( int    K,
-                   int    M,
-                   int    N,
+void my_dgemm_ukr_2reg( const int    K,
+                   const int    M,
+                   const int    N,
                    const double * restrict A,
                    const double * restrict B,
                    const double * restrict C,
-                   unsigned long long ldc, 
+                   const unsigned long long ldc, 
                    aux_t* data ) 
 {
     const svbool_t all_active = svptrue_b64(); 
