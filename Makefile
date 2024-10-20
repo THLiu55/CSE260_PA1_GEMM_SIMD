@@ -40,7 +40,7 @@ LDLIBS += $(LIB_BLAS) $(ARMPL)
 
 
 # ARCH_FLAGS      =  -m64
-WARNINGS        = 
+WARNINGS        = -w
 OPTIMIZATION    =  
 ifeq ($(omp),1)
 OPTIMIZATION    +=  -fopenmp
@@ -97,7 +97,7 @@ C++FLAGS += -DNO_BLAS
 CFLAGS += -DNO_BLAS
 
 targets = benchmark-naive benchmark-blas benchmark-blislab
-BLISLAB = blislab/bl_dgemm_ukr.c  blislab/my_dgemm.c blislab/bl_dgemm_util.c
+BLISLAB = blislab/bl_dgemm_ukr.c  blislab/my_dgemm.c blislab/bl_dgemm_util.c blislab/bl_dgemm_ukr_4x.c
 #	blislab/bl_dgemm_asm_4x12.c \
 #	blislab/bl_dgemm_asm_8x4.c
 objects = benchmark.o \
