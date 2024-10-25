@@ -2,8 +2,6 @@
 #include "bl_dgemm_kernel.h"
 #include "bl_dgemm.h"
 
-#include "bl_dgemm_ukr_4x.h"
-
 #include <arm_sve.h>
 
 #define a(i, j, ld) a[ (i)*(ld) + (j) ]

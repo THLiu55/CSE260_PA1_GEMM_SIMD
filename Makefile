@@ -40,7 +40,7 @@ LDLIBS += $(LIB_BLAS) $(ARMPL)
 
 
 # ARCH_FLAGS      =  -m64
-WARNINGS        = -w
+WARNINGS        = 
 OPTIMIZATION    =  
 ifeq ($(omp),1)
 OPTIMIZATION    +=  -fopenmp
@@ -130,4 +130,3 @@ benchmark-blislab : $(BLISLAB:.c=.o) benchmark.o $(UTIL)
 .PHONY : clean
 clean:
 	rm -f $(targets) $(objects) $(UTIL) core
-
