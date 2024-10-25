@@ -42,4 +42,14 @@ void my_dgemm_ukr_2reg_hybrid( const int    K,
                              double * restrict C,
                              const unsigned long long ldc, 
                              aux_t* data );
+
+void my_dgemm_ukr_2reg_4x16( const int    K,
+                                const int    M,
+                                const int    N,
+                                const double * restrict A,
+                                const double * restrict B,
+                                double * restrict C,
+                                const unsigned long long ldc, 
+                                aux_t* data );
+
 #endif

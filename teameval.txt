@@ -15,30 +15,46 @@ If you worked alone leave column B blank
 
 A: Tianhao Liu 
 
- 
 B: Zenan Li
 
  
  
 (2) Estimate how much time each team member devoted to this project, in HOURS.
 
-  	                        A 	       B
-meetings 	  	  	 
-coding 	  	  	 
-writeup 	  	  	 
-planning (alone) 	  	  	 
-total (including meetings) 	  	  	 
+  	                            A 	        B
+meetings 	  	  	            13          13
+coding 	  	  	                16          16
+writeup 	  	  	            8           8
+planning (alone) 	  	  	    3           3
+total (including meetings) 	  	40  	    40
 
 
 (3) Discuss the following.
 (a) If you worked in a team, what were the major responsibilities
     of each team member?
+Tianhao Liu: Packing & Instruction-level parallelism & branch triming & parametrical searching & cache analysis
+
+Zenan Li: Butterfly shuffle approach & Loop Unroll Optimization &  Instruction-level parallelism & Pipeline Optimization
+
 (b) Did you complete the assignment?
+YES
+
 (c) What were your major strengths and weaknesses in doing this
     assignment (individually or in a team)?
     If in a team, also discuss how your team worked together.
-(d) What  lessons did you learn from these events.
+meet up everyday and code together (peer review & collaborate on git)
+
+(d) What lessons did you learn from these events.
+
+We learnt different techniques and tricks to write a fast program.
+Better understanding of details in computer architecture.
+
 (e) If in a team, whether and how you plan to change the way
     your work together .
+
+So far we have a good collaboration.
+
 (f) Anything else that comes to mind.
+
+
 (g) What suggestions do you have to improve this assignment?

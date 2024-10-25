@@ -57,7 +57,7 @@ void my_dgemm_ukr( int    K,
                    unsigned long long ldc, 
                    aux_t* data ) 
 {
-    my_dgemm_ukr_4reg( K, M, N, A, B, C, ldc, data); 
+    my_dgemm_ukr_2reg_4x8( K, M, N, A, B, C, ldc, data); 
 }
 
 void my_dgemm_ukr_naive( int    K,
