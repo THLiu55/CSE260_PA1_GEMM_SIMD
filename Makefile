@@ -97,7 +97,7 @@ C++FLAGS += -DNO_BLAS
 CFLAGS += -DNO_BLAS
 
 targets = benchmark-naive benchmark-blas benchmark-blislab
-BLISLAB = blislab/bl_dgemm_ukr.c  blislab/my_dgemm.c blislab/bl_dgemm_util.c blislab/bl_dgemm_ukr_4x.c
+BLISLAB = blislab/bl_dgemm_ukr.c  blislab/my_dgemm.c blislab/bl_dgemm_util.c
 #	blislab/bl_dgemm_asm_4x12.c \
 #	blislab/bl_dgemm_asm_8x4.c
 objects = benchmark.o \
